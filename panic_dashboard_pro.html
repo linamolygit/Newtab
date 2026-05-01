@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>New Tab — Panic Mode Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@300;400;500;700&family=Oswald:wght@500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* ==============================
+   ROOT & VARIABLES
+============================== */
+:root {
+  --accent: #ff8c00;
+  --accent2: #ff3333;
+  --glass: rgba(255,255,255,0.12);
+  --glass-border: rgba(255,255,255,0.25);
+  --glass-dark: rgba(0,0,0,0.35);
+  --text-white: #ffffff;
+  --text-muted: rgba(255,255,255,0.7);
+  --blur: blur(20px);
+  --blur-sm: blur(10px);
+  --radius: 24px;
+  --transition: 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  --search-bg: rgba(255,255,255,0.92);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+/* ==============================
+   BACKGROUND
+============================== */
+body {
+  min-height: 100vh;
+  font-family: 'Roboto', sans-serif;
+  overflow-x: hidden;
+  background: #0a0a0a;
+  color: var(--text-white);
+}
+
+#bg-layer {
+  position: fixed; inset: 0; z-index: 0;
+  background: url('https://i.ibb.co/DP10c441/photo-2026-04-28-16-59-24.jpg') center/cover no-repeat fixed;
+  transform: scale(1.05);
+  animation: bgBreath 12s ease-in-out infinite alternate;
+}
+#bg-layer::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(0,0,0,0.45) 0%,
+    rgba(10,10,30,0.35) 50%,
+    rgba(0,0,0,0.55) 100%
+  );
+}
+
+@keyframes bgBreath {
+  0% { transform: scale(1.05) translateY(0px); }
+  100% { transform: scale(1.1) translateY(-10px); }
+}
+
+/* Particle canvas */
+#particles { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+/* ==============================
+   LAYOUT WRAPPER
+============================== */
+#app {
+  position: relative; z-index: 10;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ==============================
+   TOP BAR (Google-style)
+============================== */
+.topbar {
+  width: 100%;
+  padding: 14px 24px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 999;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.4), transparent);
+}
+
+.topbar-link {
+  color: var(--text-white);
+  font-size: 0.82rem;
+  font-weight: 400;
+  text-decoration: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+  letter-spacing: 0.2px;
+}
+.topbar-link:hover { background: rgba(255,255,255,0.15); }
+
+.topbar-icon-btn {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+  position: relative;
+}
+.topbar-icon-btn:hover { background: rgba(255,255,255,0.15); }
+.topbar-icon-btn svg { fill: white; width: 20px; height: 20px; }
+
+/* Apps grid popup */
+.apps-popup {
+  position: absolute;
+  top: 48px; right: -10px;
+  width: 340px;
+  background: rgba(40,40,50,0.95);
+  backdrop-filter: var(--blur);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 16px;
+  display: none;
+  flex-wrap: wrap;
+  gap: 0;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: popIn 0.3s var(--transition) both;
+  z-index: 9999;
+}
+.apps-popup.open { display: flex; }
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85) translateY(-10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.app-item {
+  width: 25%; padding: 14px 8px; text-align: center;
+  cursor: pointer; border-radius: 12px;
+  transition: background 0.2s;
+  text-decoration: none;
+}
+.app-item:hover { background: rgba(255,255,255,0.1); }
+.app-item img { width: 36px; height: 36px; margin-bottom: 6px; }
+.app-item span { display: block; font-size: 0.72rem; color: rgba(255,255,255,0.85); font-family: 'Roboto', sans-serif; }
+
+/* Profile popup */
+.profile-popup {
+  position: absolute;
+  top: 48px; right: -10px;
+  width: 300px;
+  background: rgba(40,40,50,0.97);
+  backdrop-filter: var(--blur);
+  border-radius: 18px;
+  border: 1px solid rgba(255,255,255,0.15);
+  padding: 24px 20px;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  animation: popIn 0.3s var(--transition) both;
+  z-index: 9999;
+}
+.profile-popup.open { display: flex; }
+.profile-avatar-large {
+  width: 72px; height: 72px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff8c00, #ff3333);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 2rem; font-weight: 700; color: white;
+}
+.profile-name { font-size: 1rem; font-weight: 500; color: white; }
+.profile-email { font-size: 0.8rem; color: rgba(255,255,255,0.6); }
+.profile-btn {
+  padding: 8px 22px; border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.3); background: transparent;
+  color: white; font-size: 0.82rem; cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Roboto', sans-serif;
+}
+.profile-btn:hover { background: rgba(255,255,255,0.15); }
+
+/* Avatar */
+.profile-avatar-sm {
+  width: 34px; height: 34px; border-radius: 50%;
+  background: linear-gradient(135deg, #ff8c00, #ff3333);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.9rem; font-weight: 700; color: white;
+  cursor: pointer; border: 2px solid rgba(255,255,255,0.5);
+  transition: border-color 0.2s;
+  flex-shrink: 0;
+}
+.profile-avatar-sm:hover { border-color: white; }
+
+/* ==============================
+   MAIN CONTENT AREA
+============================== */
+.main-content {
+  width: 100%;
+  max-width: 800px;
+  padding: 100px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+
+/* ==============================
+   GOOGLE LOGO
+============================== */
+.google-logo {
+  margin-bottom: -10px;
+  opacity: 0;
+  animation: fadeSlideDown 0.8s 0.2s both;
+}
+.google-logo svg { width: 150px; height: 54px; filter: drop-shadow(0 2px 12px rgba(0,0,0,0.5)); }
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==============================
+   SEARCH BAR
+============================== */
+.search-container {
+  width: 100%; max-width: 640px;
+  position: relative;
+  opacity: 0;
+  animation: fadeSlideDown 0.8s 0.35s both;
+}
+
+.search-bar {
+  width: 100%; height: 52px;
+  background: var(--search-bg);
+  border-radius: 30px;
+  display: flex; align-items: center;
+  padding: 0 18px;
+  gap: 12px;
+  box-shadow: 0 4px 30px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.2) inset;
+  cursor: text;
+  transition: box-shadow 0.3s, transform 0.2s;
+}
+.search-bar:hover {
+  box-shadow: 0 8px 40px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.2) inset;
+  transform: translateY(-1px);
+}
+.search-bar:focus-within {
+  box-shadow: 0 8px 40px rgba(255,140,0,0.3), 0 0 0 2px var(--accent), 0 1px 0 rgba(255,255,255,0.2) inset;
+  transform: translateY(-2px);
+}
+
+.search-icon svg { width: 20px; height: 20px; fill: #9aa0a6; flex-shrink: 0; }
+
+.search-input {
+  flex: 1; border: none; background: transparent;
+  font-size: 1rem; color: #202124;
+  font-family: 'Roboto', sans-serif;
+  outline: none;
+}
+.search-input::placeholder { color: #9aa0a6; }
+
+.search-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.search-action-btn {
+  width: 34px; height: 34px; border-radius: 50%; border: none;
+  background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.search-action-btn:hover { background: rgba(0,0,0,0.08); }
+.search-action-btn svg { width: 20px; height: 20px; fill: #9aa0a6; }
+
+.search-divider { width: 1px; height: 24px; background: #dadce0; }
+
+.search-btn-go {
+  padding: 0 12px; height: 36px; border-radius: 18px;
+  background: linear-gradient(135deg, #ff8c00, #ff5500);
+  border: none; cursor: pointer; color: white;
+  font-size: 0.82rem; font-weight: 500; font-family: 'Roboto', sans-serif;
+  box-shadow: 0 2px 8px rgba(255,140,0,0.4);
+  transition: all 0.2s;
+}
+.search-btn-go:hover { transform: scale(1.05); box-shadow: 0 4px 15px rgba(255,140,0,0.5); }
+
+/* ==============================
+   SHORTCUTS GRID
+============================== */
+.shortcuts-section {
+  width: 100%;
+  opacity: 0;
+  animation: fadeSlideDown 0.8s 0.5s both;
+}
+
+.shortcuts-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+.shortcut-item {
+  width: 80px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 12px 6px;
+  border-radius: 14px; cursor: pointer;
+  text-decoration: none;
+  transition: background 0.2s, transform 0.2s;
+}
+.shortcut-item:hover {
+  background: rgba(255,255,255,0.18);
+  transform: translateY(-3px);
+}
+
+.shortcut-icon {
+  width: 52px; height: 52px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.5rem;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.2s;
+}
+.shortcut-item:hover .shortcut-icon { box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+
+.shortcut-label {
+  font-size: 0.72rem; color: var(--text-white);
+  text-align: center; font-family: 'Roboto', sans-serif;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  max-width: 68px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Add shortcut button */
+.shortcut-add {
+  background: rgba(255,255,255,0.15);
+  border: 2px dashed rgba(255,255,255,0.3);
+}
+.shortcut-add:hover { background: rgba(255,255,255,0.22); border-style: solid; }
+
+/* ==============================
+   DASHBOARD WIDGET (BOTTOM)
+============================== */
+.dashboard-float {
+  width: 100%;
+  max-width: 800px;
+  padding: 0 20px 30px;
+  opacity: 0;
+  animation: fadeSlideUp 0.9s 0.7s both;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(30px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.dashboard-card {
+  background: var(--glass-dark);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--glass-border);
+  border-radius: 28px;
+  padding: 28px;
+  box-shadow: 0 25px 60px rgba(0,0,0,0.45), 0 1px 0 rgba(255,255,255,0.12) inset;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Card shimmer top border */
+.dashboard-card::before {
+  content: '';
+  position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.5), transparent);
+}
+
+/* ---- Top row: Analog + Digital ---- */
+.top-row {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 20px; flex-wrap: wrap;
+}
+
+/* Analog Clock */
+.analog-wrap {
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+
+.analog-clock {
+  width: 120px; height: 120px; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.2);
+  backdrop-filter: blur(4px);
+  position: relative; display: flex; justify-content: center; align-items: center;
+  cursor: pointer;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4), 0 0 0 4px rgba(255,140,0,0.15),
+              0 0 20px rgba(255,140,0,0.1);
+  transition: transform 0.2s, box-shadow 0.3s;
+}
+.analog-clock:hover { box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 0 4px rgba(255,140,0,0.3), 0 0 30px rgba(255,140,0,0.2); }
+.analog-clock:active { transform: scale(0.95); }
+
+/* Clock tick marks */
+.analog-clock::before {
+  content: '';
+  position: absolute; inset: 6px;
+  border-radius: 50%;
+  background: 
+    repeating-conic-gradient(
+      rgba(255,255,255,0.15) 0deg 2deg,
+      transparent 2deg 30deg
+    );
+}
+
+.clock-center {
+  position: absolute; width: 8px; height: 8px;
+  background: var(--accent); border-radius: 50%; z-index: 10;
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.hand { position: absolute; bottom: 50%; left: 50%; transform-origin: bottom; border-radius: 4px; transform: translateX(-50%); }
+.hour-hand { height: 28px; width: 4px; background: rgba(255,255,255,0.9); z-index: 3; }
+.min-hand { height: 42px; width: 3px; background: rgba(255,255,255,0.7); z-index: 2; }
+.sec-hand { height: 46px; width: 2px; background: var(--accent); z-index: 4; box-shadow: 0 0 6px var(--accent); }
+
+.sound-label {
+  font-size: 0.65rem; color: rgba(255,255,255,0.5);
+  text-align: center; letter-spacing: 0.5px;
+}
+
+/* Digital Side */
+.digital-side {
+  flex: 1; text-align: right; min-width: 200px;
+}
+
+.casino-clock {
+  display: flex; justify-content: flex-end; align-items: center;
+  font-family: 'Oswald', sans-serif;
+  font-size: 3.4rem; font-weight: 700;
+  color: var(--accent);
+  height: 66px; overflow: hidden;
+  letter-spacing: -2px;
+  text-shadow: 0 0 20px rgba(255,140,0,0.5);
+}
+
+.digit-wrapper { display: inline-block; position: relative; height: 100%; width: 28px; text-align: center; }
+.digit-value { display: block; position: absolute; width: 100%; height: 100%; top: 0; left: 0; line-height: 66px; }
+
+.slide-up-animate { animation: slideUp 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes slideUp {
+  0% { transform: translateY(100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.slide-down-animate { animation: slideDown 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+@keyframes slideDown {
+  0% { transform: translateY(-100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.colon { margin: 0 1px; opacity: 1; padding-bottom: 8px; }
+
+.date-display {
+  font-size: 0.9rem; color: rgba(255,255,255,0.7);
+  font-weight: 400; margin-top: 4px; margin-bottom: 8px;
+  letter-spacing: 0.3px;
+}
+
+/* Panic Row */
+.panic-section {
+  border-top: 1px solid rgba(255,255,255,0.1);
+  padding-top: 8px; margin-top: 4px;
+}
+.panic-row {
+  display: flex; justify-content: flex-end; align-items: center;
+  font-family: 'Oswald', sans-serif;
+  color: var(--accent2);
+  margin-bottom: 4px;
+}
+.panic-label {
+  font-size: 0.82rem; font-weight: 600; margin-right: 10px;
+  text-transform: uppercase; letter-spacing: 1px;
+  width: 62px; text-align: right; opacity: 0.9;
+}
+.small-casino {
+  height: 28px; font-size: 1.4rem; overflow: hidden;
+  color: var(--accent2); letter-spacing: -1px;
+  display: flex; align-items: center;
+  text-shadow: 0 0 10px rgba(255,51,51,0.4);
+}
+.small-casino .digit-wrapper { width: 13px; }
+.small-casino .colon { margin: 0 1px; padding-bottom: 2px; }
+.small-casino .dot { margin: 0 1px; font-size: 1.1rem; line-height: 1; padding-bottom: 4px; }
+.small-casino .digit-value { line-height: 28px; }
+.dollar-icon { font-size: 1.1rem; margin-right: 2px; margin-left: 4px; }
+
+/* ---- Progress Bars ---- */
+.progress-section { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+
+.progress-group {}
+.progress-header {
+  display: flex; justify-content: space-between; margin-bottom: 6px;
+  font-size: 0.78rem; color: rgba(255,255,255,0.6);
+}
+.blink-pct { animation: blinker 1.5s linear infinite; font-weight: 600; color: var(--accent); }
+@keyframes blinker { 50% { opacity: 0.3; } }
+
+.glass-tube {
+  width: 100%; height: 22px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 20px;
+  position: relative;
+  border: 1px solid rgba(255,255,255,0.12);
+  overflow: hidden;
+}
+.glass-tube::after {
+  content: ''; position: absolute; top: 2px; left: 5%; width: 90%; height: 35%;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.25), rgba(255,255,255,0.02));
+  border-radius: 20px; z-index: 5; pointer-events: none;
+}
+.liquid-fill {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--accent), #ff5500);
+  border-radius: 20px;
+  box-shadow: 0 0 12px rgba(255,140,0,0.5);
+  overflow: hidden; position: relative;
+}
+.bubble {
+  position: absolute; border-radius: 50%;
+  background: rgba(255,255,255,0.6);
+  pointer-events: none;
+  animation: moveRight 2s linear infinite forwards, bounceEffect 1s ease-in-out infinite alternate;
+}
+@keyframes moveRight {
+  0% { left: -10%; opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { left: 110%; opacity: 0; }
+}
+@keyframes bounceEffect {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-12px); }
+}
+
+/* ---- Month Dots ---- */
+.month-section { margin-top: 22px; }
+.month-header {
+  font-size: 0.82rem; color: rgba(255,255,255,0.6);
+  margin-bottom: 12px; font-weight: 500; letter-spacing: 0.3px;
+}
+.dots-grid {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+  justify-content: center; align-items: center;
+}
+.day-dot {
+  width: 12px; height: 12px; border-radius: 50%; margin: auto;
+  background-color: var(--accent); transition: all 0.3s;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 4px rgba(255,140,0,0.3);
+}
+.day-dot.past { opacity: 0.25; box-shadow: none; }
+.day-dot.future { opacity: 0.65; }
+.day-dot.today {
+  width: 26px; height: 26px;
+  background: linear-gradient(135deg, var(--accent), #ff5500);
+  color: #fff; font-weight: 700; font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255,140,0,0.6), 0 0 24px rgba(255,140,0,0.3);
+  animation: todayPulse 2s infinite alternate;
+}
+@keyframes todayPulse {
+  0% { box-shadow: 0 0 8px rgba(255,140,0,0.5); transform: scale(1); }
+  100% { box-shadow: 0 0 20px rgba(255,140,0,0.8), 0 0 35px rgba(255,140,0,0.3); transform: scale(1.1); }
+}
+
+/* ---- Bottom Controls ---- */
+.dashboard-controls {
+  display: flex; justify-content: flex-end; align-items: center; gap: 10px;
+  margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+}
+.ctrl-btn {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.15);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.2s; backdrop-filter: blur(4px);
+}
+.ctrl-btn:hover { background: rgba(255,255,255,0.2); transform: scale(1.1); }
+.ctrl-btn svg { fill: rgba(255,255,255,0.8); width: 16px; height: 16px; }
+
+/* ==============================
+   MODALS
+============================== */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(6px);
+  z-index: 9999; display: none;
+  justify-content: center; align-items: center;
+  opacity: 0; transition: opacity 0.3s;
+}
+.modal-overlay.active { display: flex; opacity: 1; }
+.modal-box {
+  background: rgba(28,28,38,0.97);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 24px; padding: 28px;
+  width: 90%; max-width: 380px;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+  animation: popIn 0.3s both;
+  position: relative;
+}
+.modal-close {
+  position: absolute; top: 14px; right: 14px;
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,0.1); color: white;
+  font-size: 1rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  border: none; transition: background 0.2s;
+}
+.modal-close:hover { background: rgba(255,255,255,0.2); }
+.modal-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+.modal-sub { font-size: 0.8rem; color: rgba(255,255,255,0.5); margin-bottom: 20px; }
+.modal-action {
+  margin-top: 16px; padding: 9px 24px;
+  background: linear-gradient(135deg, var(--accent), #ff5500);
+  color: #fff; border: none; border-radius: 20px;
+  cursor: pointer; font-weight: 600; font-family: 'Roboto', sans-serif;
+  font-size: 0.88rem; transition: all 0.2s;
+  box-shadow: 0 4px 15px rgba(255,140,0,0.35);
+}
+.modal-action:hover { transform: scale(1.05); }
+.modal-reset { font-size: 0.8rem; color: rgba(255,255,255,0.4); cursor: pointer; margin-top: 10px; text-decoration: underline; }
+input[type="color"] { border: none; width: 56px; height: 56px; cursor: pointer; background: none; border-radius: 50%; }
+
+/* Calendar Modal */
+.cal-wrapper { background: white; border-radius: 18px; overflow: hidden; color: #333; width: 100%; max-width: 340px; }
+.cal-header { background: var(--accent); padding: 18px 20px; color: white; }
+.cal-header h3 { font-size: 1.2rem; font-weight: 700; }
+.cal-grid { padding: 12px; display: grid; grid-template-columns: repeat(7,1fr); gap: 4px; text-align: center; }
+.cal-day-name { font-size: 0.72rem; color: #888; font-weight: 600; padding: 4px 0; }
+.cal-date { padding: 7px 4px; font-size: 0.85rem; border-radius: 50%; }
+.cal-date.today-cal { background: var(--accent); color: white; font-weight: 700; }
+
+/* ==============================
+   WEATHER WIDGET (bonus)
+============================== */
+.weather-badge {
+  position: fixed; bottom: 24px; right: 24px;
+  background: rgba(0,0,0,0.45);
+  backdrop-filter: var(--blur);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 16px;
+  padding: 12px 16px;
+  display: flex; align-items: center; gap: 10px;
+  cursor: pointer; z-index: 100;
+  transition: all 0.2s;
+  animation: fadeSlideUp 0.9s 1s both;
+}
+.weather-badge:hover { background: rgba(0,0,0,0.6); transform: translateY(-2px); }
+.weather-icon { font-size: 1.8rem; }
+.weather-temp { font-size: 1.3rem; font-weight: 300; letter-spacing: -0.5px; }
+.weather-city { font-size: 0.7rem; color: rgba(255,255,255,0.5); }
+
+/* ==============================
+   RESPONSIVE
+============================== */
+@media (max-width: 600px) {
+  .topbar { padding: 10px 14px; }
+  .topbar-link { display: none; }
+  .main-content { padding: 80px 14px 14px; gap: 22px; }
+  .casino-clock { font-size: 2.8rem; height: 56px; }
+  .casino-clock .digit-wrapper { width: 24px; }
+  .casino-clock .digit-value { line-height: 56px; }
+  .top-row { flex-direction: column; align-items: center; }
+  .digital-side { text-align: center; min-width: unset; width: 100%; }
+  .casino-clock, .panic-row { justify-content: center; }
+  .panic-section .panic-row { justify-content: center; }
+  .dashboard-float { padding: 0 14px 20px; }
+  .dashboard-card { padding: 20px 16px; }
+  .shortcuts-grid { gap: 6px; }
+  .shortcut-item { width: 70px; }
+  .weather-badge { bottom: 14px; right: 14px; }
+  .apps-popup { width: 280px; right: -14px; }
+}
+
+/* ==============================
+   TOAST
+============================== */
+.toast {
+  position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: rgba(30,30,40,0.95); color: white;
+  padding: 10px 20px; border-radius: 20px; font-size: 0.82rem;
+  border: 1px solid rgba(255,255,255,0.15);
+  opacity: 0; pointer-events: none; z-index: 99999;
+  transition: all 0.3s; backdrop-filter: blur(10px);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Scanline overlay for retro vibe */
+body::before {
+  content: '';
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 3px, rgba(0,0,0,0.02) 3px, rgba(0,0,0,0.02) 4px
+  );
+}
+
+/* Vignette */
+body::after {
+  content: '';
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.45) 100%);
+}
+</style>
+</head>
+<body>
+
+<!-- Background -->
+<div id="bg-layer"></div>
+<canvas id="particles"></canvas>
+
+<!-- App -->
+<div id="app">
+
+  <!-- ===== TOP BAR ===== -->
+  <div class="topbar">
+    <span class="topbar-link">Gmail</span>
+    <span class="topbar-link">Images</span>
+
+    <!-- Google Apps -->
+    <div style="position:relative;">
+      <button class="topbar-icon-btn" onclick="toggleAppsMenu()" title="Google apps">
+        <svg viewBox="0 0 24 24"><path d="M6 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm6 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>
+      </button>
+      <div class="apps-popup" id="appsMenu">
+        <a class="app-item" href="https://mail.google.com" target="_blank"><img src="https://ssl.gstatic.com/ui/v1/icons/mail/rfr/gmail.ico" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22><path fill=%22%23EA4335%22 d=%22M48 24c0 13.3-10.7 24-24 24S0 37.3 0 24 10.7 0 24 0s24 10.7 24 24z%22/></svg>'"><span>Gmail</span></a>
+        <a class="app-item" href="https://images.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/google_images_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>🖼️</span>')"><span>Images</span></a>
+        <a class="app-item" href="https://maps.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/maps_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>🗺️</span>')"><span>Maps</span></a>
+        <a class="app-item" href="https://drive.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/drive_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>💾</span>')"><span>Drive</span></a>
+        <a class="app-item" href="https://youtube.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/youtube_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>▶️</span>')"><span>YouTube</span></a>
+        <a class="app-item" href="https://calendar.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/calendar_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>📅</span>')"><span>Calendar</span></a>
+        <a class="app-item" href="https://meet.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/meet_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>📹</span>')"><span>Meet</span></a>
+        <a class="app-item" href="https://translate.google.com" target="_blank"><img src="https://www.gstatic.com/images/branding/product/2x/translate_48dp.png" onerror="this.style.display='none';this.parentNode.insertAdjacentHTML('afterbegin','<span style=font-size:26px>🌐</span>')"><span>Translate</span></a>
+      </div>
+    </div>
+
+    <!-- Profile -->
+    <div style="position:relative;">
+      <div class="profile-avatar-sm" onclick="toggleProfile()" title="Google Account">U</div>
+      <div class="profile-popup" id="profileMenu">
+        <div class="profile-avatar-large">U</div>
+        <div class="profile-name">My Account</div>
+        <div class="profile-email">user@gmail.com</div>
+        <button class="profile-btn" onclick="editProfile()">✏️ Edit Profile</button>
+        <button class="profile-btn" onclick="closeProfile()" style="opacity:0.5">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== MAIN CENTER ===== -->
+  <div class="main-content">
+
+    <!-- Google Logo -->
+    <div class="google-logo">
+      <svg viewBox="0 0 272 92" xmlns="http://www.w3.org/2000/svg">
+        <path d="M115.75 47.18c0 12.77-9.99 22.18-22.25 22.18S71.25 59.95 71.25 47.18c0-12.86 9.99-22.18 22.25-22.18s22.25 9.32 22.25 22.18zm-9.74 0c0-7.98-5.79-13.44-12.51-13.44S80.99 39.2 80.99 47.18c0 7.9 5.79 13.44 12.51 13.44s12.51-5.55 12.51-13.44z" fill="#EA4335"/>
+        <path d="M163.75 47.18c0 12.77-9.99 22.18-22.25 22.18s-22.25-9.41-22.25-22.18c0-12.86 9.99-22.18 22.25-22.18s22.25 9.32 22.25 22.18zm-9.74 0c0-7.98-5.79-13.44-12.51-13.44s-12.51 5.46-12.51 13.44c0 7.9 5.79 13.44 12.51 13.44s12.51-5.55 12.51-13.44z" fill="#FBBC05"/>
+        <path d="M209.75 26.34v39.82c0 16.38-9.66 23.07-21.08 23.07-10.75 0-17.22-7.19-19.67-13.07l8.48-3.53c1.51 3.61 5.21 7.87 11.17 7.87 7.31 0 11.84-4.51 11.84-13v-3.19h-.34c-2.18 2.69-6.38 5.04-11.68 5.04-11.09 0-21.25-9.66-21.25-22.09 0-12.52 10.16-22.26 21.25-22.26 5.29 0 9.49 2.35 11.68 4.96h.34v-3.61h9.26zm-8.56 20.92c0-7.81-5.21-13.52-11.84-13.52-6.72 0-12.35 5.71-12.35 13.52 0 7.73 5.63 13.36 12.35 13.36 6.63 0 11.84-5.63 11.84-13.36z" fill="#4285F4"/>
+        <path d="M225 3v65h-9.5V3h9.5z" fill="#34A853"/>
+        <path d="M262.02 54.48l7.56 5.04c-2.44 3.61-8.32 9.83-18.48 9.83-12.6 0-22.01-9.74-22.01-22.18 0-13.19 9.49-22.18 20.92-22.18 11.51 0 17.14 9.16 18.98 14.11l1.01 2.52-29.65 12.28c2.27 4.45 5.8 6.72 10.75 6.72 4.96 0 8.4-2.44 10.92-6.14zm-23.27-7.98l19.82-8.23c-1.09-2.77-4.37-4.7-8.23-4.7-4.95 0-11.84 4.37-11.59 12.93z" fill="#EA4335"/>
+        <path d="M35.29 41.41V32H67c.31 1.64.47 3.58.47 5.68 0 7.06-1.93 15.79-8.15 22.01-6.05 6.3-13.78 9.66-24.02 9.66C16.32 69.35.36 53.89.36 34.91.36 15.93 16.32.47 35.3.47c10.5 0 17.98 4.12 23.6 9.49l-6.64 6.64c-4.03-3.78-9.49-6.72-16.97-6.72-13.86 0-24.7 11.17-24.7 25.03 0 13.86 10.84 25.03 24.7 25.03 8.99 0 14.11-3.61 17.39-6.89 2.66-2.66 4.41-6.46 5.1-11.65l-22.49.01z" fill="#4285F4"/>
+      </svg>
+    </div>
+
+    <!-- Search Bar -->
+    <div class="search-container">
+      <div class="search-bar" onclick="focusSearch()">
+        <div class="search-icon">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </div>
+        <input class="search-input" id="searchInput" type="text" placeholder="Search Google or type a URL" onkeydown="handleSearch(event)">
+        <div class="search-actions">
+          <button class="search-action-btn" onclick="voiceSearch()" title="Voice Search">
+            <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5zm6 6c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>
+          </button>
+          <div class="search-divider"></div>
+          <button class="search-btn-go" onclick="doSearch()">Search</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shortcuts -->
+    <div class="shortcuts-section">
+      <div class="shortcuts-grid" id="shortcutsGrid">
+        <!-- populated by JS -->
+      </div>
+    </div>
+
+    <!-- Dashboard Widget -->
+    <div class="dashboard-float">
+      <div class="dashboard-card">
+        <div class="top-row">
+          <!-- Analog Clock -->
+          <div class="analog-wrap">
+            <div class="analog-clock" onclick="toggleClockSound()" title="Click to play/pause ticking">
+              <div class="hand hour-hand" id="hourHand"></div>
+              <div class="hand min-hand" id="minHand"></div>
+              <div class="hand sec-hand" id="secHand"></div>
+              <div class="clock-center"></div>
+            </div>
+            <span class="sound-label" id="soundLabel">🔇 Tap for sound</span>
+          </div>
+
+          <!-- Digital + Panic -->
+          <div class="digital-side">
+            <div class="casino-clock" id="casinoClock">
+              <div class="digit-wrapper"><span class="digit-value" id="h1">0</span></div>
+              <div class="digit-wrapper"><span class="digit-value" id="h2">0</span></div>
+              <span class="colon">:</span>
+              <div class="digit-wrapper"><span class="digit-value" id="m1">0</span></div>
+              <div class="digit-wrapper"><span class="digit-value" id="m2">0</span></div>
+              <span class="colon">:</span>
+              <div class="digit-wrapper"><span class="digit-value" id="s1">0</span></div>
+              <div class="digit-wrapper"><span class="digit-value" id="s2">0</span></div>
+            </div>
+            <div class="date-display" id="dateDisplay">Loading...</div>
+            <div class="panic-section">
+              <div class="panic-row">
+                <span class="panic-label">Left:</span>
+                <div class="small-casino">
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_h1">0</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_h2">0</span></div>
+                  <span class="colon">:</span>
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_m1">0</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_m2">0</span></div>
+                  <span class="colon">:</span>
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_s1">0</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="cd_s2">0</span></div>
+                </div>
+              </div>
+              <div class="panic-row">
+                <span class="panic-label">Target:</span>
+                <span class="dollar-icon">💲</span>
+                <div class="small-casino">
+                  <div class="digit-wrapper"><span class="digit-value" id="mon_1">5</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="mon_2">0</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="mon_3">0</span></div>
+                  <span class="dot">.</span>
+                  <div class="digit-wrapper"><span class="digit-value" id="mon_d1">0</span></div>
+                  <div class="digit-wrapper"><span class="digit-value" id="mon_d2">0</span></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-section">
+          <div class="progress-group">
+            <div class="progress-header">
+              <span>📅 Year Progress</span>
+              <span id="yearPercent" class="blink-pct">0%</span>
+            </div>
+            <div class="glass-tube"><div class="liquid-fill" id="yearBar"></div></div>
+          </div>
+          <div class="progress-group">
+            <div class="progress-header">
+              <span>📆 Week Progress</span>
+              <span id="weekPercent" class="blink-pct">0%</span>
+            </div>
+            <div class="glass-tube"><div class="liquid-fill" id="weekBar"></div></div>
+          </div>
+        </div>
+
+        <!-- Month Dots -->
+        <div class="month-section">
+          <div class="month-header" id="monthName">Month Progress</div>
+          <div class="dots-grid" id="dotsGrid"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="dashboard-controls">
+          <button class="ctrl-btn" onclick="openColorModal()" title="Theme color">
+            <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+          </button>
+          <button class="ctrl-btn" id="themeBtn" onclick="toggleTheme()" title="Light/Dark">
+            <svg id="themeIcon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+          </button>
+          <button class="ctrl-btn" onclick="openAddShortcut()" title="Add shortcut">
+            <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- Weather Badge -->
+<div class="weather-badge" onclick="showToast('Weather feature coming soon!')">
+  <div class="weather-icon">🌤️</div>
+  <div>
+    <div class="weather-temp">--°</div>
+    <div class="weather-city">Dhanbad, JH</div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Color Modal -->
+<div class="modal-overlay" id="colorModal" onclick="closeColorModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeColorModal()">✕</button>
+    <div class="modal-title">Pick Theme Color</div>
+    <div class="modal-sub">Customize your dashboard accent</div>
+    <input type="color" id="themeColorInput" onchange="changeThemeColor(this.value)">
+    <br>
+    <button class="modal-action" onclick="closeColorModal()">Done</button>
+    <p class="modal-reset" onclick="resetColor()">Reset to daily color</p>
+  </div>
+</div>
+
+<!-- Calendar Modal -->
+<div class="modal-overlay" id="calendarModal" onclick="closeCalModal()">
+  <div class="modal-box" style="background:transparent;box-shadow:none;padding:0;" onclick="event.stopPropagation()">
+    <div class="cal-wrapper">
+      <div class="cal-header">
+        <h3 id="calTitle">Month 2025</h3>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Shortcut Modal -->
+<div class="modal-overlay" id="addShortcutModal" onclick="closeAddShortcut()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <button class="modal-close" onclick="closeAddShortcut()">✕</button>
+    <div class="modal-title">Add Shortcut</div>
+    <div class="modal-sub">Quick-access links on your dashboard</div>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:8px;text-align:left;">
+      <input id="shortcutName" placeholder="Name (e.g. YouTube)" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;font-family:Roboto;width:100%;outline:none;">
+      <input id="shortcutUrl" placeholder="URL (e.g. https://youtube.com)" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;font-family:Roboto;width:100%;outline:none;">
+      <input id="shortcutEmoji" placeholder="Emoji icon (e.g. ▶️)" style="padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:rgba(255,255,255,0.08);color:white;font-family:Roboto;width:100%;outline:none;">
+    </div>
+    <button class="modal-action" onclick="saveShortcut()">Add Shortcut</button>
+  </div>
+</div>
+
+<!-- Audio -->
+<audio id="clockAudio" loop>
+  <source src="https://github.com/linamolygit/My-videos/raw/refs/heads/main/slow-cinematic-clock-ticking-357979.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// ========================
+// PARTICLES
+// ========================
+(function() {
+  const canvas = document.getElementById('particles');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  
+  const COLORS = ['rgba(255,140,0,', 'rgba(255,255,255,', 'rgba(255,80,80,'];
+  
+  for (let i = 0; i < 55; i++) {
+    particles.push({
+      x: Math.random() * window.innerWidth,
+      y: Math.random() * window.innerHeight,
+      r: Math.random() * 1.5 + 0.3,
+      vx: (Math.random() - 0.5) * 0.3,
+      vy: (Math.random() - 0.5) * 0.3,
+      a: Math.random() * 0.5 + 0.15,
+      col: COLORS[Math.floor(Math.random() * COLORS.length)]
+    });
+  }
+  
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.col + p.a + ')';
+      ctx.fill();
+      p.x += p.vx; p.y += p.vy;
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ========================
+// THEME & COLOR
+// ========================
+const root = document.documentElement;
+const dailyColors = ['#FFA500','#8B5CF6','#FF9933','#EF4444','#F59E0B','#EC4899','#6366F1'];
+let isDark = true;
+
+function initColor() {
+  const saved = localStorage.getItem('nbThemeColor');
+  applyColor(saved || dailyColors[new Date().getDay()]);
+}
+function applyColor(hex) {
+  root.style.setProperty('--accent', hex);
+  document.getElementById('themeColorInput').value = hex;
+}
+function changeThemeColor(hex) { applyColor(hex); localStorage.setItem('nbThemeColor', hex); }
+function resetColor() { localStorage.removeItem('nbThemeColor'); initColor(); closeColorModal(); }
+
+function toggleTheme() {
+  isDark = !isDark;
+  const icon = document.getElementById('themeIcon');
+  if (!isDark) {
+    root.style.setProperty('--glass-dark', 'rgba(255,255,255,0.75)');
+    root.style.setProperty('--text-white', '#111');
+    root.style.setProperty('--text-muted', 'rgba(0,0,0,0.6)');
+    icon.querySelector('path').setAttribute('d', 'M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.79 1.41-1.41-1.79-1.79-1.41 1.41zM10.5 22h3v-3h-3v3zm7.95-9h3v-2h-3v2zm-13.5 7.3l1.41 1.41 1.79-1.79-1.41-1.41-1.79 1.79zM12 5.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z');
+  } else {
+    root.style.setProperty('--glass-dark', 'rgba(0,0,0,0.35)');
+    root.style.setProperty('--text-white', '#ffffff');
+    root.style.setProperty('--text-muted', 'rgba(255,255,255,0.7)');
+    icon.querySelector('path').setAttribute('d', 'M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z');
+  }
+  showToast(isDark ? '🌙 Dark Mode' : '☀️ Light Mode');
+}
+
+// ========================
+// TOP BAR MENUS
+// ========================
+function toggleAppsMenu() {
+  const m = document.getElementById('appsMenu');
+  const p = document.getElementById('profileMenu');
+  p.classList.remove('open');
+  m.classList.toggle('open');
+}
+function toggleProfile() {
+  const m = document.getElementById('profileMenu');
+  const a = document.getElementById('appsMenu');
+  a.classList.remove('open');
+  m.classList.toggle('open');
+}
+function closeProfile() { document.getElementById('profileMenu').classList.remove('open'); }
+function editProfile() { showToast('✏️ Profile edit — sync with Google Account'); closeProfile(); }
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('[onclick*="toggleAppsMenu"]') && !e.target.closest('#appsMenu'))
+    document.getElementById('appsMenu').classList.remove('open');
+  if (!e.target.closest('[onclick*="toggleProfile"]') && !e.target.closest('#profileMenu'))
+    document.getElementById('profileMenu').classList.remove('open');
+});
+
+// ========================
+// SEARCH
+// ========================
+function focusSearch() { document.getElementById('searchInput').focus(); }
+function handleSearch(e) { if (e.key === 'Enter') doSearch(); }
+function doSearch() {
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q) return;
+  const url = q.startsWith('http') ? q : `https://www.google.com/search?q=${encodeURIComponent(q)}`;
+  window.open(url, '_blank');
+}
+function voiceSearch() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    showToast('🎙️ Voice search not supported in this browser'); return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const rec = new SR();
+  rec.lang = 'en-US';
+  rec.start();
+  showToast('🎙️ Listening...');
+  rec.onresult = e => {
+    document.getElementById('searchInput').value = e.results[0][0].transcript;
+    doSearch();
+  };
+  rec.onerror = () => showToast('🎙️ Could not hear — try again');
+}
+
+// ========================
+// SHORTCUTS
+// ========================
+const DEFAULT_SHORTCUTS = [
+  { name: 'YouTube', url: 'https://youtube.com', emoji: '▶️', bg: '#FF0000' },
+  { name: 'WhatsApp', url: 'https://web.whatsapp.com', emoji: '💬', bg: '#25D366' },
+  { name: 'Instagram', url: 'https://instagram.com', emoji: '📸', bg: '#E1306C' },
+  { name: 'Twitter / X', url: 'https://x.com', emoji: '✖', bg: '#000' },
+  { name: 'GitHub', url: 'https://github.com', emoji: '🐙', bg: '#333' },
+  { name: 'ChatGPT', url: 'https://chat.openai.com', emoji: '🤖', bg: '#10a37f' },
+  { name: 'Gmail', url: 'https://mail.google.com', emoji: '📧', bg: '#EA4335' },
+  { name: 'Drive', url: 'https://drive.google.com', emoji: '☁️', bg: '#4285F4' },
+];
+
+function loadShortcuts() {
+  const saved = localStorage.getItem('nbShortcuts');
+  return saved ? JSON.parse(saved) : [...DEFAULT_SHORTCUTS];
+}
+function saveShortcuts(arr) { localStorage.setItem('nbShortcuts', JSON.stringify(arr)); }
+
+function renderShortcuts() {
+  const grid = document.getElementById('shortcutsGrid');
+  grid.innerHTML = '';
+  const shortcuts = loadShortcuts();
+  shortcuts.forEach((s, idx) => {
+    const item = document.createElement('a');
+    item.className = 'shortcut-item';
+    item.href = s.url;
+    item.target = '_blank';
+    item.innerHTML = `
+      <div class="shortcut-icon" style="background:${s.bg}20;border:1px solid ${s.bg}44">
+        <span style="font-size:1.6rem">${s.emoji}</span>
+      </div>
+      <span class="shortcut-label">${s.name}</span>`;
+    item.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (confirm(`Remove "${s.name}" shortcut?`)) {
+        const arr = loadShortcuts(); arr.splice(idx, 1); saveShortcuts(arr); renderShortcuts();
+      }
+    });
+    grid.appendChild(item);
+  });
+  // Add button
+  const add = document.createElement('div');
+  add.className = 'shortcut-item';
+  add.onclick = openAddShortcut;
+  add.innerHTML = `
+    <div class="shortcut-icon shortcut-add" style="background:rgba(255,255,255,0.06);border:2px dashed rgba(255,255,255,0.2)">
+      <span style="font-size:1.8rem;opacity:0.5">＋</span>
+    </div>
+    <span class="shortcut-label" style="opacity:0.5">Add</span>`;
+  grid.appendChild(add);
+}
+
+function openAddShortcut() {
+  document.getElementById('shortcutName').value = '';
+  document.getElementById('shortcutUrl').value = '';
+  document.getElementById('shortcutEmoji').value = '';
+  document.getElementById('addShortcutModal').classList.add('active');
+}
+function closeAddShortcut() { document.getElementById('addShortcutModal').classList.remove('active'); }
+function saveShortcut() {
+  const name = document.getElementById('shortcutName').value.trim();
+  const url = document.getElementById('shortcutUrl').value.trim();
+  const emoji = document.getElementById('shortcutEmoji').value.trim() || '🔗';
+  if (!name || !url) { showToast('⚠️ Please fill Name and URL'); return; }
+  const arr = loadShortcuts();
+  arr.push({ name, url: url.startsWith('http') ? url : 'https://'+url, emoji, bg: '#555' });
+  saveShortcuts(arr); renderShortcuts(); closeAddShortcut();
+  showToast('✅ Shortcut added!');
+}
+
+// ========================
+// CLOCK
+// ========================
+const clockAudio = document.getElementById('clockAudio');
+let audioPlaying = false;
+let oldDigits = ['0','0','0','0','0','0'];
+let oldCD = ['0','0','0','0','0','0'];
+let oldMon = ['5','0','0','0','0'];
+let targetYPct = 0, targetWPct = 0;
+
+function toggleClockSound() {
+  if (audioPlaying) {
+    clockAudio.pause(); audioPlaying = false;
+    document.getElementById('soundLabel').textContent = '🔇 Tap for sound';
+  } else {
+    clockAudio.play().catch(() => {});
+    audioPlaying = true;
+    document.getElementById('soundLabel').textContent = '🔊 Playing...';
+  }
+}
+
+function animDigit(id, val) {
+  const el = document.getElementById(id); if (!el) return;
+  const n = el.cloneNode(true); n.innerText = val;
+  n.classList.add('slide-up-animate');
+  el.parentNode.replaceChild(n, el);
+  setTimeout(() => n.classList.remove('slide-up-animate'), 500);
+}
+function animPanic(id, val) {
+  const el = document.getElementById(id); if (!el) return;
+  const n = el.cloneNode(true); n.innerText = val;
+  n.classList.add('slide-down-animate');
+  el.parentNode.replaceChild(n, el);
+  setTimeout(() => n.classList.remove('slide-down-animate'), 500);
+}
+
+function updateClock() {
+  const now = new Date();
+  const sec = now.getSeconds(), min = now.getMinutes(), hour = now.getHours();
+
+  // Hands
+  const sD = (sec/60)*360, mD = (min/60)*360 + (sec/60)*6, hD = (hour/12)*360 + (min/60)*30;
+  document.getElementById('secHand').style.transform = `translateX(-50%) rotate(${sD}deg)`;
+  document.getElementById('minHand').style.transform = `translateX(-50%) rotate(${mD}deg)`;
+  document.getElementById('hourHand').style.transform = `translateX(-50%) rotate(${hD}deg)`;
+
+  // Main clock
+  let h = hour % 12 || 12;
+  const hS = String(h).padStart(2,'0'), mS = String(min).padStart(2,'0'), sS = String(sec).padStart(2,'0');
+  const nd = [hS[0],hS[1],mS[0],mS[1],sS[0],sS[1]];
+  const ids = ['h1','h2','m1','m2','s1','s2'];
+  nd.forEach((d,i) => { if(d !== oldDigits[i]) animDigit(ids[i], d); });
+  oldDigits = nd;
+
+  // Countdown
+  const secOfDay = hour*3600 + min*60 + sec;
+  const left = 86400 - secOfDay;
+  const ch = Math.floor(left/3600), cm = Math.floor((left%3600)/60), cs = left%60;
+  const chS = String(ch).padStart(2,'0'), cmS = String(cm).padStart(2,'0'), csS = String(cs).padStart(2,'0');
+  const nc = [chS[0],chS[1],cmS[0],cmS[1],csS[0],csS[1]];
+  const cids = ['cd_h1','cd_h2','cd_m1','cd_m2','cd_s1','cd_s2'];
+  nc.forEach((d,i) => { if(d !== oldCD[i]) animPanic(cids[i], d); });
+  oldCD = nc;
+
+  // Money
+  const money = (500*(left/86400)).toFixed(2);
+  let [ip, dp] = money.split('.');
+  while(ip.length < 3) ip = '0'+ip;
+  const nm = [ip[0],ip[1],ip[2],dp[0],dp[1]];
+  const mids = ['mon_1','mon_2','mon_3','mon_d1','mon_d2'];
+  nm.forEach((d,i) => { if(d !== oldMon[i]) animPanic(mids[i], d); });
+  oldMon = nm;
+
+  // Date
+  document.getElementById('dateDisplay').innerText = now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Progress
+  const dayOfYear = Math.floor((now - new Date(now.getFullYear(),0,0))/(1000*60*60*24));
+  const isLeap = (now.getFullYear()%4===0&&now.getFullYear()%100!==0)||(now.getFullYear()%400===0);
+  targetYPct = ((dayOfYear/(isLeap?366:365))*100).toFixed(1);
+  const dow = now.getDay();
+  targetWPct = (((dow*24*60)+(hour*60)+min)/(7*24*60)*100).toFixed(1);
+  document.getElementById('yearPercent').innerText = targetYPct+'%';
+  document.getElementById('weekPercent').innerText = targetWPct+'%';
+}
+
+function animateBars() {
+  const yb = document.getElementById('yearBar'), wb = document.getElementById('weekBar');
+  yb.style.transition = 'none'; wb.style.transition = 'none';
+  yb.style.width = '0%'; wb.style.width = '0%';
+  setTimeout(() => {
+    yb.style.transition = 'width 2.5s ease-out'; wb.style.transition = 'width 2.5s ease-out';
+    yb.style.width = targetYPct+'%'; wb.style.width = targetWPct+'%';
+  }, 100);
+}
+
+function spawnBubble(barId) {
+  const bar = document.getElementById(barId);
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  const sz = Math.random()*7+3;
+  b.style.cssText = `width:${sz}px;height:${sz}px;top:${Math.random()*70}%;left:-10px;animation-duration:${(Math.random()*1+1.5).toFixed(2)}s,1s`;
+  bar.appendChild(b);
+  setTimeout(() => b.remove(), 2500);
+}
+setInterval(() => { spawnBubble('yearBar'); spawnBubble('weekBar'); }, 400);
+
+// Month dots
+function renderDots() {
+  const now = new Date();
+  const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('monthName').textContent = `${names[now.getMonth()]} Progress`;
+  const grid = document.getElementById('dotsGrid'); grid.innerHTML = '';
+  for (let i = 1; i <= days; i++) {
+    const d = document.createElement('div'); d.className = 'day-dot';
+    if (i === now.getDate()) { d.classList.add('today'); d.textContent = i; d.onclick = openCalModal; }
+    else if (i < now.getDate()) d.classList.add('past');
+    else d.classList.add('future');
+    grid.appendChild(d);
+  }
+}
+
+// ========================
+// MODALS
+// ========================
+function openColorModal() { document.getElementById('colorModal').classList.add('active'); }
+function closeColorModal() { document.getElementById('colorModal').classList.remove('active'); }
+
+function openCalModal() { renderCal(); document.getElementById('calendarModal').classList.add('active'); }
+function closeCalModal() { document.getElementById('calendarModal').classList.remove('active'); }
+
+function renderCal() {
+  const now = new Date();
+  const names = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calTitle').textContent = `${names[now.getMonth()]} ${now.getFullYear()}`;
+  const grid = document.getElementById('calGrid'); grid.innerHTML = '';
+  const first = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+  const total = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+  ['S','M','T','W','T','F','S'].forEach(d => { const h = document.createElement('div'); h.className='cal-day-name'; h.textContent=d; grid.appendChild(h); });
+  for(let i=0;i<first;i++) grid.appendChild(document.createElement('div'));
+  for(let i=1;i<=total;i++) {
+    const c = document.createElement('div'); c.className='cal-date'; c.textContent=i;
+    if(i===now.getDate()) c.classList.add('today-cal');
+    grid.appendChild(c);
+  }
+}
+
+// ========================
+// TOAST
+// ========================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ========================
+// INIT
+// ========================
+initColor();
+renderShortcuts();
+renderDots();
+updateClock();
+setInterval(updateClock, 1000);
+animateBars();
+setInterval(animateBars, 5000);
+
+// Weather fetch (open-meteo, free)
+(async () => {
+  try {
+    const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=23.7957&longitude=86.4304&current_weather=true&temperature_unit=celsius');
+    const d = await r.json();
+    if (d.current_weather) {
+      const temp = Math.round(d.current_weather.temperature);
+      const code = d.current_weather.weathercode;
+      const icons = {0:'☀️',1:'🌤️',2:'⛅',3:'☁️',45:'🌫️',48:'🌫️',51:'🌦️',61:'🌧️',71:'❄️',80:'🌦️',95:'⛈️'};
+      const icon = icons[code] || icons[Math.floor(code/10)*10] || '🌡️';
+      document.querySelector('.weather-icon').textContent = icon;
+      document.querySelector('.weather-temp').textContent = temp+'°C';
+    }
+  } catch(e) {}
+})();
+</script>
+</body>
+</html>
